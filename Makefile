@@ -11,6 +11,7 @@ pack: src/pack.c src/package.h
 
 test: all
 	sh tests/run_tests.sh
+	python3 tests/test_inspect_package.py
 
 clean:
 	rm -f device-sim pack
