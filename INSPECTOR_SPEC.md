@@ -13,6 +13,20 @@ One package file. The tool does not trust it, because we don't know
 where it came from or whether someone tampered with it. Every number
 in the file is checked before it is used. 
 
+A package is laid out like this, with no gaps. Positions count from 0.
+
+| Position | Size in bytes | Field | Type |
+|---|---|---|---|
+| 0 | 4 | Marker | the ASCII letters `SUPD` |
+| 4 | 4 | Format version | unsigned 32-bit number, currently 1 |
+| 8 | 4 | Software version | unsigned 32-bit number |
+| 12 | 4 | Payload length (N) | unsigned 32-bit number |
+| 16 | N | Payload | raw bytes |
+| 16 + N | 64 | Signature | raw bytes |
+
+All numbers are little-endian: the least significant byte comes first.
+For example, 5 is stored as `05 00 00 00`.
+
 ## 3. What does it show for a good package?
 
 - Marker: whether the file starts with SUPD
@@ -25,7 +39,7 @@ in the file is checked before it is used.
 
 ## 4. What problems does it detect?
 
-The file does not exist or cannot be read
+- The file does not exist or cannot be read
 - The file is empty, or too short to hold a header and a signature
   (under 80 bytes)
 - The file is over the 16 MB limit
