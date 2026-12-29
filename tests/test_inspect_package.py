@@ -10,6 +10,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSPECTOR = os.path.join(ROOT, "src", "inspect_package.py")
 PACK = os.path.join(ROOT, "pack")
+KEYGEN = os.path.join(ROOT, "keygen")
 
 
 def package(marker=b"SUPD", length=5, payload=b"hello"):
@@ -52,7 +53,10 @@ class InspectPackageTest(unittest.TestCase):
         source = os.path.join(self.dir, "in")
         with open(source, "wb") as f:
             f.write(bytes(1000))
-        subprocess.run([PACK, source, "70000", self.path], check=True,
+        key = os.path.join(self.dir, "key")
+        subprocess.run([KEYGEN, key, key + ".pub"], check=True,
+                       stdout=subprocess.DEVNULL)
+        subprocess.run([PACK, source, "70000", self.path, key], check=True,
                        stdout=subprocess.DEVNULL)
         self.check([self.path], 0, report(version=70000, length=1000))
 

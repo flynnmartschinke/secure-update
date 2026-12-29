@@ -1,9 +1,11 @@
 #include <errno.h>
+#include <sodium.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "package.h"
+#include "sign.h"
 
 #define MAX_PAYLOAD	(PKG_MAX_SIZE - PKG_HEADER_SIZE - PKG_SIG_SIZE)
 
@@ -22,16 +24,27 @@ write_u32(uint8_t *p, uint32_t v)
 /* Returns 0 if everything was written, or -1 if something failed. */
 static int
 write_package(FILE *out, uint32_t version, const uint8_t *payload,
-    uint32_t payload_len)
+    uint32_t payload_len, const uint8_t *secret_key)
 {
 	uint8_t header[PKG_HEADER_SIZE] = { 0 };
 	uint8_t sig[PKG_SIG_SIZE] = { 0 };
+	uint8_t *buf;
+	int failed;
 
 	memcpy(header, "SUPD", 4);
 	write_u32(header + 4, PKG_FORMAT);
 	write_u32(header + 8, version);
 	write_u32(header + 12, payload_len);
 
+	/* Put the header and payload side by side so they can be signed. */
+	if ((buf = malloc(sizeof(header) + payload_len)) == NULL)
+		return (-1);
+	memcpy(buf, header, sizeof(header));
+	memcpy(buf + sizeof(header), payload, payload_len);
+	failed = package_sign(sig, buf, payload_len, secret_key) != 0;
+	free(buf);
+	if (failed)
+		return (-1);
 
 	if (fwrite(header, 1, sizeof(header), out) != sizeof(header))
 		return (-1);
@@ -46,6 +59,7 @@ write_package(FILE *out, uint32_t version, const uint8_t *payload,
 int
 main(int argc, char *argv[])
 {
+	uint8_t secret_key[SECRET_KEY_SIZE];
 	unsigned long version;
 	uint8_t *buf;
 	size_t len;
@@ -53,8 +67,8 @@ main(int argc, char *argv[])
 	char *end;
 	int failed;
 
-	if (argc != 4) {
-		fprintf(stderr, "usage: pack input version output\n");
+	if (argc != 5) {
+		fprintf(stderr, "usage: pack input version output secret.key\n");
 		return (2);
 	}
 	errno = 0;
@@ -63,6 +77,11 @@ main(int argc, char *argv[])
 	    errno != 0 || version == 0 || version > UINT32_MAX) {
 		fprintf(stderr, "pack: bad version number\n");
 		return (2);
+	}
+
+	if (sodium_init() < 0) {
+		fprintf(stderr, "pack: could not start libsodium\n");
+		return (1);
 	}
 
 	if ((in = fopen(argv[1], "rb")) == NULL) {
@@ -83,12 +102,22 @@ main(int argc, char *argv[])
 		return (1);
 	}
 
-	if ((out = fopen(argv[3], "wb")) == NULL) {
-		perror(argv[3]);
+	if (read_key(argv[4], secret_key, sizeof(secret_key)) != 0) {
+		fprintf(stderr, "pack: could not read the secret key\n");
+		sodium_memzero(secret_key, sizeof(secret_key));
 		free(buf);
 		return (1);
 	}
-	failed = write_package(out, (uint32_t)version, buf, (uint32_t)len) != 0;
+
+	if ((out = fopen(argv[3], "wb")) == NULL) {
+		perror(argv[3]);
+		sodium_memzero(secret_key, sizeof(secret_key));
+		free(buf);
+		return (1);
+	}
+	failed = write_package(out, (uint32_t)version, buf, (uint32_t)len,
+	    secret_key) != 0;
+	sodium_memzero(secret_key, sizeof(secret_key));
 	/* fclose() can fail too, for example if the disk is full. */
 	if (fclose(out) != 0)
 		failed = 1;
