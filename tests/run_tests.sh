@@ -33,5 +33,18 @@ check "huge payload length"   "REJECTED: wrong payload length"	"$T/huge"
 check "payload length too small" "REJECTED: wrong payload length" "$T/extra"
 check "last byte missing"     "REJECTED: wrong payload length"	"$T/cut"
 
+# packages made by our own tool
+printf 'hello' > "$T/in"
+head -c 1000 /dev/zero > "$T/in1000"
+./pack "$T/in" 2 "$T/p1" > /dev/null
+./pack "$T/in1000" 70000 "$T/p2" > /dev/null
+check "pack: small file"      "OK: version 2, 5 byte payload"	"$T/p1"
+check "pack: bigger numbers"  "OK: version 70000, 1000 byte payload" "$T/p2"
+if cmp -s "$T/p1" "$T/good"; then
+	echo "pass: pack: exact bytes"
+else
+	echo "FAIL: pack: exact bytes"; fails=$((fails + 1))
+fi
+
 echo "$fails failed"
 [ "$fails" -eq 0 ]
