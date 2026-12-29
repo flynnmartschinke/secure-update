@@ -1,0 +1,6 @@
+*.key
+device/
+build/
+*.o
+/pack
+/device-sim
