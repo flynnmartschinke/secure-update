@@ -19,6 +19,7 @@ sig() { head -c 64 /dev/zero; }
 { printf 'NOPE\001\000\000\000\002\000\000\000\005\000\000\000hello'; sig; } > "$T/magic"
 { printf 'SUPD\001\000\000\000\002\000\000\000\377\377\377\377hello'; sig; } > "$T/huge"
 { printf 'SUPD\001\000\000\000\002\000\000\000\004\000\000\000hello'; sig; } > "$T/extra"
+{ printf 'SUPD\001\000\000\000\000\000\000\000\005\000\000\000hello'; sig; } > "$T/zero"
 printf 'SUPD' > "$T/short"
 : > "$T/empty"
 head -c 16 "$T/good" > "$T/header"
@@ -32,6 +33,7 @@ check "header only"           "REJECTED: file is too short"	"$T/header"
 check "huge payload length"   "REJECTED: wrong payload length"	"$T/huge"
 check "payload length too small" "REJECTED: wrong payload length" "$T/extra"
 check "last byte missing"     "REJECTED: wrong payload length"	"$T/cut"
+check "version zero"          "REJECTED: bad version number"	"$T/zero"
 
 # packages made by our own tool
 printf 'hello' > "$T/in"

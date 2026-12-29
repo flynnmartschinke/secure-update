@@ -28,6 +28,9 @@ package_parse(const uint8_t *buf, size_t len, struct package *pkg)
 		return ("unknown format version");
 
 	pkg->version = read_u32(buf + 8);
+	if (pkg->version == 0) {
+	    return ("bad version number");
+	}
 	pkg->payload_len = read_u32(buf + 12);
 
 	/*
