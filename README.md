@@ -13,8 +13,8 @@ what is inside an update package.
 | Signature removed, length adjusted | Accepted | Rejected |
 | Signed with a different key | Accepted | Rejected |
 
-**Not finished:** the device does not install updates yet, and it does
-not block old versions that were genuinely signed.
+**Not finished:** the device does not yet
+block old versions that were genuinely signed.
 
 ## Build and test (Ubuntu)
 

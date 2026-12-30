@@ -3,8 +3,10 @@ CFLAGS = -Wall -Wextra -Werror -g -fsanitize=address,undefined
 
 all: device-sim pack keygen
 
-device-sim: src/device.c src/package.c src/sign.c src/package.h src/sign.h
-	$(CC) $(CFLAGS) src/device.c src/package.c src/sign.c -o $@ -lsodium
+DEVICE = src/device.c src/install.c src/package.c src/sign.c src/state.c
+
+device-sim: $(DEVICE) src/install.h src/package.h src/sign.h src/state.h
+	$(CC) $(CFLAGS) $(DEVICE) -o $@ -lsodium
 
 pack: src/pack.c src/sign.c src/package.h src/sign.h
 	$(CC) $(CFLAGS) src/pack.c src/sign.c -o $@ -lsodium
